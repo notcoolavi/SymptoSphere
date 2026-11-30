@@ -1,24 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { CareSite, findCare, EMERGENCY_NUMBERS } from "@/lib/nearbyCare";
+import { CareResult, findCare, orderForDisplay } from "@/lib/nearbyCare";
+import { useEmergency } from "./EmergencyLine";
 
 type State =
   | { s: "idle" }
   | { s: "locating" }
   | { s: "loading" }
-  | { s: "done"; sites: CareSite[]; at: { lat: number; lng: number } }
+  | { s: "done"; result: CareResult }
   | { s: "error"; msg: string };
-
-const box: React.CSSProperties = {
-  marginTop: "14px", padding: "12px 14px", borderRadius: "10px",
-  background: "var(--bg-surface)", border: "1px solid var(--border-dim)",
-};
-const btn: React.CSSProperties = {
-  padding: "8px 14px", fontSize: "12px", cursor: "pointer", borderRadius: "8px",
-  background: "transparent", color: "var(--accent-teal)", border: "1px solid var(--border-accent)",
-  fontFamily: "var(--font-mono)",
-};
 
 function getPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
@@ -36,6 +27,7 @@ function getPosition(): Promise<GeolocationPosition> {
 
 export default function NearbyCare({ urgent }: { urgent: boolean }) {
   const [st, setSt] = useState<State>({ s: "idle" });
+  const emergency = useEmergency();
 
   const find = async () => {
     try {
@@ -43,66 +35,60 @@ export default function NearbyCare({ urgent }: { urgent: boolean }) {
       const pos = await getPosition();
       const at = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       setSt({ s: "loading" });
-      const sites = await findCare(at.lat, at.lng);
-      setSt({ s: "done", sites: sites.slice(0, 8), at });
+      const result = await findCare(at.lat, at.lng);
+      setSt({ s: "done", result });
     } catch (e) {
       setSt({ s: "error", msg: e instanceof Error ? e.message : "Something went wrong." });
     }
   };
 
   return (
-    <div style={{ marginTop: "16px" }}>
-      <div style={{ fontSize: "11px", color: "var(--accent-teal)", fontFamily: "var(--font-mono)", letterSpacing: "0.08em", marginBottom: "8px" }}>
-        SEE A DOCTOR
-      </div>
-      <p style={{ fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1.6, margin: "0 0 8px" }}>
+    <div className="care">
+      <h3>See a doctor</h3>
+      <p>
         {urgent
           ? "Based on what you described, please get medical care now."
           : "A doctor can confirm what is causing your symptoms and advise on next steps. Contact one if symptoms are severe, last more than a few days, or get worse."}
       </p>
-      <p style={{ fontSize: "12px", color: "var(--text-primary)", margin: "0 0 10px" }}>
-        Emergency: call <strong>{EMERGENCY_NUMBERS.general}</strong> (India, general) or <strong>{EMERGENCY_NUMBERS.ambulance}</strong> (ambulance). Outside India, use your local emergency number.
-      </p>
+      <p>{emergency.sentence}</p>
 
       {(st.s === "idle" || st.s === "error") && (
-        <button onClick={find} style={btn}>FIND HOSPITALS AND CLINICS NEAR ME</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={find}>Find hospitals and clinics near me</button>
       )}
-      {st.s === "locating" && <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>Getting your location...</div>}
-      {st.s === "loading" && <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>Searching nearby care...</div>}
-      {st.s === "error" && <div role="alert" style={{ fontSize: "12px", color: "#F59E0B", marginTop: "8px" }}>{st.msg}</div>}
+      {st.s === "locating" && <div className="care-status">Getting your location...</div>}
+      {st.s === "loading" && <div className="care-status">Searching nearby care...</div>}
+      {st.s === "error" && <div role="alert" className="care-error">{st.msg}</div>}
 
-      {st.s === "done" && st.sites.length === 0 && (
-        <div style={{ ...box, fontSize: "12px", color: "var(--text-secondary)" }}>
-          No hospitals or clinics were found within 8 km. Call {EMERGENCY_NUMBERS.general} or search "hospital near me" in your maps app.
-        </div>
+      {st.s === "done" && st.result.sites.length === 0 && (
+        <p>No hospitals or clinics were found within {st.result.radiusKm} km. Call {emergency.general} or search &ldquo;hospital near me&rdquo; in your maps app.</p>
       )}
 
-      {st.s === "done" && st.sites.map(site => (
-        <div key={site.id} style={box}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", alignItems: "baseline" }}>
-            <strong style={{ fontSize: "13px", color: "var(--text-primary)" }}>{site.name}</strong>
-            <span style={{ fontSize: "11px", color: "var(--text-muted)", fontFamily: "var(--font-mono)", whiteSpace: "nowrap" }}>
-              {site.distanceKm < 1 ? `${Math.round(site.distanceKm * 1000)} m` : `${site.distanceKm.toFixed(1)} km`}
-            </span>
-          </div>
-          <div style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "capitalize", marginTop: "2px" }}>{site.kind}</div>
-          {site.address && <div style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "4px" }}>{site.address}</div>}
-          <div style={{ fontSize: "12px", marginTop: "6px", display: "flex", gap: "12px", flexWrap: "wrap" }}>
-            {site.phone
-              ? <a href={`tel:${site.phone}`} style={{ color: "var(--accent-teal)" }}>Call {site.phone}</a>
-              : <span style={{ color: "var(--text-muted)" }}>Phone not listed. Check the directions link or call 108 for an ambulance.</span>}
-            <a href={`https://www.google.com/maps/dir/?api=1&destination=${site.lat},${site.lng}`}
-               target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-teal)" }}>Directions</a>
-          </div>
+      {st.s === "done" && st.result.sites.length > 0 && (
+        <div className="sites">
+          {orderForDisplay(st.result.sites, urgent).slice(0, 8).map((site) => (
+            <div key={site.id} className="site">
+              <div className="site-top">
+                <strong>{site.name}</strong>
+                <span>{site.distanceKm < 1 ? `${Math.round(site.distanceKm * 1000)} m` : `${site.distanceKm.toFixed(1)} km`}</span>
+              </div>
+              <small>{site.kind}{site.emergency ? " · emergency department" : ""}</small>
+              {site.address && <address>{site.address}</address>}
+              {site.hours && <small className="hours">Hours listed: {site.hours}</small>}
+              <div className="links">
+                {site.phone
+                  ? <a href={`tel:${site.phone}`}>Call {site.phone}</a>
+                  : <span>Phone not listed. Use directions{emergency.ambulance ? `, or call ${emergency.ambulance} for an ambulance` : ""}.</span>}
+                <a href={`https://www.google.com/maps/dir/?api=1&destination=${site.lat},${site.lng}`} target="_blank" rel="noopener noreferrer">Directions</a>
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
+      )}
 
       {st.s === "done" && (
-        <div style={{ marginTop: "8px", display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-          <button onClick={find} style={btn}>REFRESH</button>
-          <span style={{ fontSize: "10px", color: "var(--text-muted)" }}>
-            Listings come from {st.sites.some(s => s.source === "google") ? "Google Places" : "OpenStreetMap"} and may be out of date. Confirm hours and phone before travelling.
-          </span>
+        <div className="care-foot">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={find}>Refresh</button>
+          <span>Listings come from {st.result.source === "google" ? "Google Places" : "OpenStreetMap"} and may be out of date. Confirm hours and phone before travelling.</span>
         </div>
       )}
     </div>

@@ -1,0 +1,1 @@
+{ "_help": "Map names used in the downloaded CSV to this app\u0027s condition names, e.g. \"Heart attack\": \"Heart Attack (MI)\". Unmapped names are kept as they are and ignored by the model." }

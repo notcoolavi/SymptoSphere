@@ -1,45 +1,35 @@
-import type { Metadata } from "next";
-import { Syne, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/hanken-grotesk";
+import "@fontsource/instrument-serif";
 import "./globals.css";
 
-const syne = Syne({
-  subsets: ["latin"],
-  variable: "--font-syne",
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  weight: ["400", "500"],
-});
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 
 export const metadata: Metadata = {
-  title: "SymptoSphere AI Symptom Intelligence",
+  metadataBase: new URL(siteUrl),
+  applicationName: "SymptoSphere",
+  openGraph: { type: "website", siteName: "SymptoSphere", title: "SymptoSphere | Symptom checker with photo scan", description: "Describe your symptoms or scan a photo. For education only, not medical advice." },
+  twitter: { card: "summary_large_image" },
+  title: {
+    default: "SymptoSphere | Symptom checker with photo scan",
+    template: "%s | SymptoSphere",
+  },
   description:
-    "Describe your symptoms and get AI powered disease insights.",
+    "A student project: describe your symptoms or scan a photo, see possible conditions and simple home care tips. For education only, not medical advice.",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html lang="en" className="dark">
-      <body
-        className={`${syne.variable} ${jetbrains.variable} relative`}
-        style={{
-          backgroundImage: "url('/bg.png')",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          minHeight: "100vh",
-        }}
-      >
-        {/* overlay */}
-        <div className="absolute inset-0 bg-black/40"></div>
+export const viewport: Viewport = {
+  themeColor: "#060A12",
+  width: "device-width",
+  initialScale: 1,
+};
 
-        <div className="relative z-10">{children}</div>
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <div className="backdrop" aria-hidden="true" />
+        {children}
       </body>
     </html>
   );

@@ -1,0 +1,205 @@
+{
+  "seed": {
+    "calibration": 101,
+    "test": 202,
+    "typos": 303
+  },
+  "model": {
+    "conditions": 82,
+    "symptoms": 190,
+    "redFlagRules": 10,
+    "temperature": 1,
+    "denialWeight": 0
+  },
+  "simulation": {
+    "patientsPerCondition": 200,
+    "testPatients": 16400,
+    "process": "Each listed symptom is experienced with probability 0.9 (most typical) down to 0.4. The patient then mentions a random 2 to 6 of them (3 or 4 most often), and 0 to 2 unrelated symptoms are added as noise. At least 2 symptoms are required."
+  },
+  "diagnosis": {
+    "calibrated": {
+      "top1": 0.7693,
+      "top3": 0.9363,
+      "mrr": 0.8567,
+      "brier": 0.293,
+      "logLoss": 0.6248,
+      "ece": 0.0335
+    },
+    "uncalibrated": {
+      "top1": 0.7693,
+      "top3": 0.9363,
+      "mrr": 0.8567,
+      "brier": 0.293,
+      "logLoss": 0.6248,
+      "ece": 0.0335
+    },
+    "previousClosedWorldModel": {
+      "top1": 0.7775,
+      "top3": 0.9385,
+      "mrr": 0.8621,
+      "brier": 0.2939,
+      "logLoss": 0.6381,
+      "ece": 0.0402
+    },
+    "withDeniedSymptoms": {
+      "top1": 0.7693,
+      "top3": 0.9363,
+      "mrr": 0.8567,
+      "brier": 0.293,
+      "logLoss": 0.6248,
+      "ece": 0.0335
+    },
+    "byReportedSymptoms": {
+      "2": {
+        "n": 1677,
+        "top1": 0.5695,
+        "top3": 0.8289
+      },
+      "3": {
+        "n": 3852,
+        "top1": 0.6698,
+        "top3": 0.8959
+      },
+      "4": {
+        "n": 4518,
+        "top1": 0.7687,
+        "top3": 0.9442
+      },
+      "5+": {
+        "n": 6353,
+        "top1": 0.8829,
+        "top3": 0.9835
+      }
+    },
+    "baselines": {
+      "chance": {
+        "top1": 0.0122,
+        "top3": 0.0366
+      },
+      "overlapRule": {
+        "top1": 0.7752,
+        "top3": 0.9417
+      }
+    },
+    "confidenceTiers": {
+      "high": {
+        "share": 0.5287,
+        "top3": 0.9923
+      },
+      "moderate": {
+        "share": 0.3357,
+        "top3": 0.9252
+      },
+      "low": {
+        "share": 0.1355,
+        "top3": 0.7454
+      }
+    },
+    "reliability": [
+      {
+        "lo": 0,
+        "hi": 0.1,
+        "n": 4,
+        "confidence": 0.0933,
+        "accuracy": 0
+      },
+      {
+        "lo": 0.1,
+        "hi": 0.2,
+        "n": 362,
+        "confidence": 0.1576,
+        "accuracy": 0.1768
+      },
+      {
+        "lo": 0.2,
+        "hi": 0.3,
+        "n": 1038,
+        "confidence": 0.2499,
+        "accuracy": 0.2803
+      },
+      {
+        "lo": 0.3,
+        "hi": 0.4,
+        "n": 1223,
+        "confidence": 0.348,
+        "accuracy": 0.4039
+      },
+      {
+        "lo": 0.4,
+        "hi": 0.5,
+        "n": 1446,
+        "confidence": 0.4556,
+        "accuracy": 0.4869
+      },
+      {
+        "lo": 0.5,
+        "hi": 0.6,
+        "n": 1237,
+        "confidence": 0.5384,
+        "accuracy": 0.5837
+      },
+      {
+        "lo": 0.6,
+        "hi": 0.7,
+        "n": 943,
+        "confidence": 0.6553,
+        "accuracy": 0.6575
+      },
+      {
+        "lo": 0.7,
+        "hi": 0.8,
+        "n": 1398,
+        "confidence": 0.7491,
+        "accuracy": 0.7775
+      },
+      {
+        "lo": 0.8,
+        "hi": 0.9,
+        "n": 1582,
+        "confidence": 0.8556,
+        "accuracy": 0.9589
+      },
+      {
+        "lo": 0.9,
+        "hi": 1,
+        "n": 7167,
+        "confidence": 0.9742,
+        "accuracy": 0.9932
+      }
+    ]
+  },
+  "nlp": {
+    "development": {
+      "cases": 60,
+      "precision": 1,
+      "recall": 0.99,
+      "f1": 0.995,
+      "negation": {
+        "precision": 1,
+        "recall": 1,
+        "mentions": 7
+      }
+    },
+    "heldOut": {
+      "cases": 30,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "negation": {
+        "precision": 1,
+        "recall": 1,
+        "mentions": 4
+      },
+      "firstRun": {
+        "precision": 0.982,
+        "recall": 0.982,
+        "note": "Measured before three gaps it exposed were fixed. It is now a regression set, so treat the current numbers as optimistic."
+      }
+    },
+    "typoStressTest": {
+      "phrases": 573,
+      "recovered": 539,
+      "rate": 0.941
+    }
+  }
+}

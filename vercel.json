@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["bom1"],
+  "functions": {
+    "app/api/scan-photo/route.ts": { "maxDuration": 30 },
+    "app/api/nearby/route.ts": { "maxDuration": 30 }
+  }
+}

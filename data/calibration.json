@@ -1,0 +1,6 @@
+{
+  "temperature": 1,
+  "denialWeight": 0,
+  "fittedOn": "16400 simulated patients (seed 101), minimising log-loss: first the weight of \"no\" answers over [0, 1], then the temperature over [1, 4]",
+  "note": "Written by scripts/evaluate.ts --fit. Temperature >= 1 flattens overconfident naive-Bayes probabilities."
+}

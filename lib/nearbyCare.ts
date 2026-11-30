@@ -1,8 +1,9 @@
 /**
  * Finds hospitals, clinics and doctors near the user.
- * Primary: OpenStreetMap Overpass (free, no key).
- * Optional: Google Places (New) if NEXT_PUBLIC_GOOGLE_PLACES_KEY is set.
- * Phone numbers come from the source; many OSM entries have none, so the UI says so.
+ *
+ * The browser never talks to the map providers. It POSTs its coordinates to /api/nearby, and the server
+ * (lib/nearbyCare.server.ts) queries OpenStreetMap Overpass, or Google Places when GOOGLE_PLACES_KEY is set.
+ * This file holds the pieces shared by both sides: types, distance maths and response parsing.
  */
 export interface CareSite {
   id: string;
@@ -13,10 +14,15 @@ export interface CareSite {
   distanceKm: number;
   address?: string;
   phone?: string;
+  hours?: string;
+  /** OpenStreetMap says this site has an emergency department. */
+  emergency?: boolean;
   source: "osm" | "google";
 }
 
-export const EMERGENCY_NUMBERS = { general: "112", ambulance: "108" }; // India defaults; shown with a country note
+export interface CareResult { sites: CareSite[]; source: "osm" | "google"; radiusKm: number }
+
+export const EMERGENCY_NUMBERS = { general: "112", ambulance: "108" }; // India defaults; see lib/emergency.ts for other countries
 
 export function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const R = 6371;
@@ -39,8 +45,8 @@ function osmAddress(t: Record<string, string>): string | undefined {
 }
 
 /** Parses an Overpass JSON response. Exported for testing. */
-export function parseOverpass(json: any, fromLat: number, fromLng: number): CareSite[] {
-  const els: any[] = Array.isArray(json?.elements) ? json.elements : [];
+export function parseOverpass(json: unknown, fromLat: number, fromLng: number): CareSite[] {
+  const els: any[] = Array.isArray((json as any)?.elements) ? (json as any).elements : [];
   const sites: CareSite[] = [];
   for (const el of els) {
     const t = el.tags || {};
@@ -59,13 +65,33 @@ export function parseOverpass(json: any, fromLat: number, fromLng: number): Care
       distanceKm: haversineKm(fromLat, fromLng, lat, lng),
       address: osmAddress(t),
       phone: normalizePhone(t.phone || t["contact:phone"]),
+      hours: typeof t.opening_hours === "string" ? t.opening_hours.slice(0, 120) : undefined,
+      emergency: t.emergency === "yes" ? true : undefined,
       source: "osm",
     });
   }
   return dedupe(sites).sort((a, b) => a.distanceKm - b.distanceKm);
 }
 
-function dedupe(sites: CareSite[]): CareSite[] {
+/** Parses a Google Places (New) searchNearby response. Exported for testing. */
+export function parseGooglePlaces(json: unknown, fromLat: number, fromLng: number): CareSite[] {
+  const places: any[] = Array.isArray((json as any)?.places) ? (json as any).places : [];
+  return places
+    .filter(p => typeof p?.location?.latitude === "number" && typeof p?.location?.longitude === "number")
+    .map((p): CareSite => ({
+      id: `g-${p.id}`,
+      name: p.displayName?.text ?? "Unnamed",
+      kind: (p.types || []).includes("hospital") ? "hospital" : "doctor",
+      lat: p.location.latitude, lng: p.location.longitude,
+      distanceKm: haversineKm(fromLat, fromLng, p.location.latitude, p.location.longitude),
+      address: p.formattedAddress,
+      phone: normalizePhone(p.nationalPhoneNumber),
+      source: "google",
+    }))
+    .sort((a, b) => a.distanceKm - b.distanceKm);
+}
+
+export function dedupe(sites: CareSite[]): CareSite[] {
   const seen = new Set<string>();
   return sites.filter(s => {
     const key = `${s.name.toLowerCase()}|${s.lat.toFixed(4)}|${s.lng.toFixed(4)}`;
@@ -75,62 +101,29 @@ function dedupe(sites: CareSite[]): CareSite[] {
   });
 }
 
-async function withTimeout<T>(p: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), ms);
-  try { return await p(ctrl.signal); } finally { clearTimeout(timer); }
+/** Orders results for display. When the situation looks urgent, hospitals (emergency departments first) lead. */
+export function orderForDisplay(sites: CareSite[], urgent: boolean): CareSite[] {
+  if (!urgent) return sites;
+  const rank = (s: CareSite) => (s.kind === "hospital" ? (s.emergency ? 0 : 1) : 2);
+  return [...sites].sort((a, b) => rank(a) - rank(b) || a.distanceKm - b.distanceKm);
 }
 
-export async function fetchOsmCare(lat: number, lng: number, radiusM = 8000): Promise<CareSite[]> {
-  const q = `[out:json][timeout:20];(
-    node["amenity"~"^(hospital|clinic|doctors)$"](around:${radiusM},${lat},${lng});
-    way["amenity"~"^(hospital|clinic|doctors)$"](around:${radiusM},${lat},${lng});
-    node["healthcare"~"^(hospital|clinic|doctor)$"](around:${radiusM},${lat},${lng});
-  );out center tags 60;`;
-  const res = await withTimeout(signal => fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST", body: "data=" + encodeURIComponent(q), signal,
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-  }), 25000);
-  if (!res.ok) throw new Error(`Map service unavailable (${res.status})`);
-  return parseOverpass(await res.json(), lat, lng);
+export function validCoords(lat: unknown, lng: unknown): lat is number {
+  return typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 }
 
-export async function fetchGoogleCare(lat: number, lng: number, key: string, radiusM = 8000): Promise<CareSite[]> {
-  const res = await withTimeout(signal => fetch("https://places.googleapis.com/v1/places:searchNearby", {
-    method: "POST", signal,
-    headers: {
-      "Content-Type": "application/json",
-      "X-Goog-Api-Key": key,
-      "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.location,places.types",
-    },
-    body: JSON.stringify({
-      includedTypes: ["hospital", "doctor"],
-      maxResultCount: 20,
-      locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius: radiusM } },
-    }),
-  }), 15000);
-  if (!res.ok) throw new Error(`Google Places error (${res.status})`);
-  const json = await res.json();
-  return (json.places || []).map((p: any): CareSite => ({
-    id: `g-${p.id}`,
-    name: p.displayName?.text ?? "Unnamed",
-    kind: (p.types || []).includes("hospital") ? "hospital" : "doctor",
-    lat: p.location.latitude, lng: p.location.longitude,
-    distanceKm: haversineKm(lat, lng, p.location.latitude, p.location.longitude),
-    address: p.formattedAddress,
-    phone: normalizePhone(p.nationalPhoneNumber),
-    source: "google",
-  })).sort((a: CareSite, b: CareSite) => a.distanceKm - b.distanceKm);
-}
-
-/** Uses Google when a key is configured and it succeeds; otherwise falls back to OpenStreetMap. */
-export async function findCare(lat: number, lng: number): Promise<CareSite[]> {
-  const key = process.env.NEXT_PUBLIC_GOOGLE_PLACES_KEY;
-  if (key) {
-    try {
-      const g = await fetchGoogleCare(lat, lng, key);
-      if (g.length) return g;
-    } catch { /* fall back */ }
+/** Browser helper: asks our own API route for nearby care. Coordinates are sent in the body so they stay out of URLs and logs. */
+export async function findCare(lat: number, lng: number): Promise<CareResult> {
+  const res = await fetch("/api/nearby", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ lat, lng }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data?.error === "rate_limited" ? "Too many searches in a short time. Please wait a minute and try again."
+      : data?.error === "unavailable" ? "The map services are not responding right now. Please try again, or search for a hospital in your maps app."
+      : "Could not search for nearby care. Please try again.";
+    throw new Error(msg);
   }
-  return fetchOsmCare(lat, lng);
+  return data as CareResult;
 }

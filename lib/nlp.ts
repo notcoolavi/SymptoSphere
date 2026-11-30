@@ -6,39 +6,39 @@
 import { canon } from "./diseaseData";
 
 // symptom id -> phrases (lowercase). Longer/more specific phrases win via ordering below.
-const LEXICON: Record<string, string[]> = {
-  high_fever: ["fever","high temperature","high temp","temperature","feverish","burning up","running a temperature"],
+export const LEXICON: Record<string, string[]> = {
+  high_fever: ["bukhar","bukhaar","fever","high temperature","high temp","my temperature","a temperature","got a temperature","feverish","burning up","running a temperature"],
   low_grade_fever: ["low grade fever","mild fever","slight fever","low-grade fever"],
-  chills: ["chills","chilly","shivering","shivers","shaking with cold"],
-  sweating: ["sweating","sweaty","perspiring","sweats"],
+  chills: ["thand lagna","chills","chilly","shivering","shivers","shaking with cold"],
+  sweating: ["pasina","sweating","sweaty","perspiring","sweats"],
   night_sweats: ["night sweats","sweating at night","sweat at night","wake up drenched"],
   fatigue: ["fatigue","tired","tiredness","exhausted","exhaustion","no energy","low energy","lethargic","drained","worn out"],
-  weakness: ["weakness","feel weak","feeling weak","weak"],
-  body_ache: ["body ache","body aches","body pain","aching all over","achy","aches all over","whole body hurts"],
+  weakness: ["kamzori","kamjori","weakness","feel weak","feeling weak","weak"],
+  body_ache: ["badan dard","badan mein dard","body ache","body aches","body pain","aching all over","achy","aches all over","whole body hurts"],
   muscle_pain: ["muscle pain","muscle ache","muscle aches","sore muscles","myalgia"],
   muscle_weakness: ["muscle weakness","weak muscles"],
   muscle_cramps: ["muscle cramps","cramping muscles","leg cramps"],
-  headache: ["headache","head ache","head hurts","head pain","head is pounding","pounding head"],
+  headache: ["sir dard","sar dard","sardard","sir mein dard","headache","head ache","head hurts","head pain","head is pounding","pounding head"],
   severe_headache: ["severe headache","terrible headache","worst headache","splitting headache","killer headache","excruciating headache"],
   throbbing_headache: ["throbbing headache","throbbing head","migraine","pulsating headache"],
-  dizziness: ["dizzy","dizziness","lightheaded","light headed","light-headed","woozy","vertigo","room spinning","head spinning"],
+  dizziness: ["chakkar aana","chakkar","dizzy","dizziness","lightheaded","light headed","light-headed","woozy","vertigo","room spinning","head spinning"],
   fainting: ["fainting","fainted","passed out","pass out","blacked out","blackout"],
   loss_of_balance: ["loss of balance","unsteady","off balance","cant balance","can't balance","losing balance"],
-  confusion: ["confused","confusion","disoriented","cant think straight","can't think straight"],
+  confusion: ["confused","confusion","disoriented","disorientation","cant think straight","can't think straight"],
   memory_loss: ["memory loss","forgetful","forgetting things","cant remember","can't remember","memory problems"],
-  brain_fog: ["brain fog","foggy","cant concentrate","can't concentrate"],
-  seizures: ["seizure","seizures","convulsion","convulsions","fits"],
-  tremors: ["tremor","tremors","shaking hands","hands shaking","trembling"],
+  brain_fog: ["brain fog","foggy","cant concentrate","can't concentrate","trouble concentrating","difficulty concentrating","poor concentration","cant focus","can't focus"],
+  seizures: ["seizure","seizures","convulsion","convulsions","having fits","had a fit","epileptic fit"],
+  tremors: ["tremor","tremors","shaking hands","hands shaking","hands are shaking","my hands shake","trembling"],
   numbness: ["numbness","numb","loss of feeling"],
   tingling: ["tingling","pins and needles","prickling"],
   difficulty_speaking: ["trouble speaking","difficulty speaking","slurred speech","cant speak properly","can't speak properly"],
   facial_drooping: ["face drooping","facial drooping","drooping face","face is drooping"],
-  nausea: ["nausea","nauseous","feel sick","feeling sick","queasy","sick to my stomach"],
-  vomiting: ["vomiting","vomit","vomited","throwing up","threw up","puking","puke"],
-  diarrhea: ["diarrhea","diarrhoea","loose motion","loose motions","loose stool","loose stools","watery stool","runny stomach"],
+  nausea: ["ji michlana","jee michlana","nausea","nauseous","feel sick","feeling sick","queasy","sick to my stomach"],
+  vomiting: ["ulti","vomiting","vomit","vomited","throwing up","threw up","puking","puke"],
+  diarrhea: ["dast","patli potty","diarrhea","diarrhoea","loose motion","loose motions","loose stool","loose stools","watery stool","runny stomach"],
   severe_diarrhea: ["severe diarrhea","severe diarrhoea","violent diarrhea"],
   constipation: ["constipation","constipated","cant poop","can't poop","hard stool","hard stools"],
-  abdominal_pain: ["stomach pain","stomach ache","stomachache","belly pain","abdominal pain","tummy pain","tummy ache","stomach hurts","belly hurts"],
+  abdominal_pain: ["pet dard","pet mein dard","pet me dard","stomach pain","stomach ache","stomachache","belly pain","abdominal pain","tummy pain","tummy ache","stomach hurts","belly hurts"],
   stomach_cramps: ["stomach cramps","cramps in stomach","stomach cramp","abdominal cramps"],
   severe_abdominal_pain: ["severe stomach pain","severe abdominal pain","unbearable stomach pain","sharp stomach pain"],
   bloating: ["bloating","bloated","swollen belly","gassy and full"],
@@ -46,27 +46,27 @@ const LEXICON: Record<string, string[]> = {
   heartburn: ["heartburn","acid reflux","burning chest after eating","acidity"],
   indigestion: ["indigestion","upset stomach","dyspepsia"],
   burping: ["burping","belching"],
-  loss_of_appetite: ["loss of appetite","no appetite","not hungry","dont feel like eating","don't feel like eating","lost my appetite"],
+  loss_of_appetite: ["bhookh nahi","bhook nahi lagti","loss of appetite","no appetite","not hungry","dont feel like eating","don't feel like eating","lost my appetite"],
   weight_loss: ["weight loss","losing weight","lost weight","unexplained weight loss"],
   weight_gain: ["weight gain","gaining weight","gained weight","putting on weight"],
   blood_in_stool: ["blood in stool","blood in poop","bloody stool","bloody stools","blood when i poop","black stool","tarry stool"],
   dark_urine: ["dark urine","dark pee","tea colored urine","tea-colored urine"],
-  cough: ["cough","coughing"],
+  cough: ["khansi","khaansi","cough","coughing"],
   dry_cough: ["dry cough","tickly cough","hacking cough"],
-  wet_cough: ["wet cough","productive cough","cough with phlegm","phlegm","chesty cough"],
+  wet_cough: ["wet cough","productive cough","phlegm","chesty cough"],
   chronic_cough: ["chronic cough","cough for weeks","persistent cough","long lasting cough","cough that wont go away"],
   blood_in_sputum: ["coughing blood","coughing up blood","blood in sputum","blood in phlegm","spitting blood"],
-  sore_throat: ["sore throat","throat pain","throat hurts","scratchy throat","throat is sore","painful throat"],
+  sore_throat: ["gale mein dard","gale me dard","gala kharab","sore throat","throat pain","throat hurts","scratchy throat","throat is sore","painful throat"],
   difficulty_swallowing: ["difficulty swallowing","trouble swallowing","painful swallowing","hurts to swallow","cant swallow","can't swallow"],
   hoarseness: ["hoarse","hoarseness","lost my voice","raspy voice"],
-  runny_nose: ["runny nose","running nose","nose running","dripping nose"],
+  runny_nose: ["zukam","zukaam","runny nose","running nose","nose running","dripping nose"],
   nasal_congestion: ["blocked nose","stuffy nose","nasal congestion","congested","nose is blocked","stuffed up","stuffed nose"],
   sneezing: ["sneezing","sneeze","sneezes"],
   post_nasal_drip: ["post nasal drip","postnasal drip","mucus down my throat"],
-  shortness_of_breath: ["shortness of breath","short of breath","breathless","breathlessness","difficulty breathing","trouble breathing","cant breathe","can't breathe","hard to breathe","out of breath","breathing difficulty"],
+  shortness_of_breath: ["saans phoolna","saans lene mein takleef","shortness of breath","short of breath","breathless","breathlessness","difficulty breathing","trouble breathing","cant breathe","can't breathe","hard to breathe","out of breath","breathing difficulty"],
   wheezing: ["wheezing","wheeze","whistling breath","whistling sound when breathing"],
   rapid_breathing: ["rapid breathing","fast breathing","breathing fast"],
-  chest_pain: ["chest pain","pain in chest","pain in my chest","chest hurts","chest ache"],
+  chest_pain: ["seene mein dard","seene me dard","chhati mein dard","chest pain","pain in chest","pain in my chest","chest hurts","chest ache"],
   chest_tightness: ["chest tightness","tight chest","tightness in chest","chest feels tight","pressure in chest","chest pressure"],
   palpitations: ["palpitations","heart pounding","heart racing","racing heart","fluttering heart","heart fluttering"],
   rapid_heartbeat: ["rapid heartbeat","fast heartbeat","fast heart rate","heart beating fast"],
@@ -75,7 +75,7 @@ const LEXICON: Record<string, string[]> = {
   jaw_pain: ["jaw pain","jaw hurts","pain in jaw"],
   bluish_lips: ["blue lips","bluish lips","lips turning blue"],
   rash: ["rash","skin rash","red spots","spots on skin","skin eruptions"],
-  itching: ["itching","itchy","itch","scratching a lot"],
+  itching: ["khujli","khujlee","itching","itchy","itch","scratching a lot"],
   hives: ["hives","welts","urticaria"],
   blisters: ["blisters","blister","fluid filled bumps"],
   redness: ["redness","red skin","skin is red","red patches"],
@@ -89,12 +89,12 @@ const LEXICON: Record<string, string[]> = {
   burning_skin: ["burning skin","skin burning","burning sensation on skin"],
   yellowing_of_skin: ["yellow skin","yellowing of skin","skin turning yellow","yellowish skin"],
   jaundice: ["jaundice","yellow eyes","eyes turning yellow","yellowing of eyes"],
-  pale_skin: ["pale skin","looking pale","pallor","pale face"],
+  pale_skin: ["pale skin","looking pale","looks pale","skin looks pale","skin is pale","pallor","pale face"],
   hair_loss: ["hair loss","losing hair","hair falling","hair fall","balding","thinning hair"],
-  joint_pain: ["joint pain","joints hurt","aching joints","painful joints","joints ache","pain in joints"],
+  joint_pain: ["jodon mein dard","jodo mein dard","ghutno mein dard","joint pain","joints hurt","aching joints","painful joints","joints ache","pain in joints"],
   joint_swelling: ["joint swelling","swollen joints","swollen knee","swollen ankle","swollen wrist"],
   stiffness: ["stiffness","stiff joints","morning stiffness","feel stiff","stiff"],
-  back_pain: ["back pain","backache","back hurts","pain in back","pain in my back"],
+  back_pain: ["kamar dard","kamar mein dard","back pain","backache","back hurts","pain in back","pain in my back"],
   lower_back_pain: ["lower back pain","pain in lower back","low back pain"],
   neck_stiffness: ["stiff neck","neck stiffness","neck is stiff","cant bend neck","can't touch chin to chest"],
   bone_pain: ["bone pain","bones hurt","bones ache"],
@@ -103,7 +103,7 @@ const LEXICON: Record<string, string[]> = {
   limited_mobility: ["limited mobility","hard to move","difficulty moving","cant move properly","can't move properly"],
   frequent_urination: ["frequent urination","peeing a lot","urinating often","urinate frequently","keep peeing","going to the toilet a lot","pee frequently"],
   painful_urination: ["painful urination","burning urination","burning when i pee","burning when peeing","hurts to pee","pain when urinating","burning urine","stinging when peeing"],
-  blood_in_urine: ["blood in urine","bloody urine","blood in pee","red urine","pink urine"],
+  blood_in_urine: ["blood in urine","blood in my urine","bloody urine","blood in pee","red urine","pink urine"],
   cloudy_urine: ["cloudy urine","cloudy pee"],
   strong_odor_urine: ["smelly urine","strong smelling urine","strong urine odor","urine smells"],
   urgency_to_urinate: ["urgency to urinate","sudden urge to pee","urgent need to pee","cant hold urine","can't hold urine"],
@@ -142,8 +142,8 @@ const LEXICON: Record<string, string[]> = {
   white_patches_on_throat: ["white patches","white spots in throat","white patches on throat","white spots on tonsils"],
   swollen_lymph_nodes: ["swollen glands","swollen lymph nodes","swollen neck glands","lumps in neck","swollen nodes"],
   bad_breath: ["bad breath","halitosis"],
-  loss_of_smell: ["loss of smell","cant smell","can't smell","no sense of smell","lost my smell"],
-  loss_of_taste: ["loss of taste","cant taste","can't taste","lost my taste","no sense of taste"],
+  loss_of_smell: ["loss of smell","cant smell","can't smell","no sense of smell","lost my smell","reduced sense of smell","weak sense of smell","lost my sense of smell","lost sense of smell"],
+  loss_of_taste: ["loss of taste","cant taste","can't taste","lost my taste","no sense of taste","lost my sense of taste","lost sense of taste"],
   nosebleed: ["nosebleed","nose bleed","bleeding nose","nose bleeds"],
   mouth_sores: ["mouth sores","mouth ulcers","ulcers in mouth","canker sores"],
   breast_lump: ["breast lump","lump in breast","lump in my breast"],
@@ -171,9 +171,33 @@ const LEXICON: Record<string, string[]> = {
   loss_of_height: ["losing height","loss of height","getting shorter"],
   noisy_breathing: ["noisy breathing","loud breathing"],
   whooping_sound: ["whooping sound","whoop when coughing"],
+  oily_skin: ["oily skin","greasy skin"],
+  mucus_production: ["excess mucus","lots of mucus","too much mucus"],
+  severe_cough: ["severe cough","terrible cough","violent cough","coughing fits","coughing fit","bad cough"],
+  cold_sweat: ["cold sweat","cold sweats","clammy"],
+  reduced_urine: ["peeing less","urinating less","less urine","not peeing much","reduced urine"],
+  staring_spell: ["staring spell","staring spells","blank stare","zoning out"],
+  arm_weakness: ["arm weakness","weak arm","arm feels weak","arm is weak"],
+  personality_changes: ["personality change","personality changes","not acting like myself","behaviour change","behavior change"],
+  bladder_problems: ["bladder problems","bladder trouble","leaking urine","bladder control"],
+  fruity_breath: ["fruity breath","breath smells fruity","fruity smelling breath"],
+  slow_heart_rate: ["slow heart rate","slow heartbeat","slow pulse"],
+  puffy_face: ["puffy face","swollen face","face is puffy","face is swollen"],
+  frequent_bowel_movements: ["frequent bowel movements","pooping a lot","frequent stools"],
+  brittle_nails: ["brittle nails","nails breaking","nails are brittle","weak nails"],
+  redness_around_joints: ["red joints","redness around joints","red swollen joints"],
+  muscle_tension: ["muscle tension","tight muscles","tense muscles"],
+  halos_around_lights: ["halos around lights","halos around light","rings around lights"],
+  reduced_peripheral_vision: ["tunnel vision","loss of side vision","reduced peripheral vision","losing side vision"],
+  difficulty_seeing_at_night: ["night blindness","cant see at night","can't see at night","trouble seeing at night","difficulty seeing at night"],
+  faded_colors: ["faded colors","faded colours","colors look dull","colours look dull","colors look faded"],
+  excessive_hair_growth: ["excess hair growth","excessive hair growth","unwanted facial hair","too much body hair"],
 };
 
 const NEGATORS = ["no","not","without","never","denies","denied","none","dont","don't","didnt","didn't","havent","haven't","hasnt","hasn't","cant","can't","isnt","isn't","free of","absence of","negative for"];
+
+const NEGATOR_RE = new RegExp(`(?:^| )(?:${NEGATORS.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?= |$)`, "g");
+const BREAKER_RE = /(?:^| )(?:but|however|although|though|just|only|except|yet|also|still|with)(?: |$)/;
 
 const norm = (t: string) =>
   t.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9'\- ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -184,11 +208,89 @@ const PHRASES: { phrase: string; id: string; re: RegExp }[] = Object.entries(LEX
   .sort((a, b) => b.phrase.length - a.phrase.length)
   .map(x => ({ ...x, re: new RegExp(`(?:^| )${x.phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:s|es)?(?= |$)`, "g") }));
 
-export interface Extraction { present: string[]; absent: string[] }
+// ── Typo tolerance ──────────────────────────────────────────────────────────
+// Free text from a phone is full of slips ("headake", "diarhea", "nausia"). Before matching, words that are
+// not known English or symptom words are snapped to the one symptom word that is a single edit away.
+// Guard rails: words under 5 letters are never changed, the first letter must match, ties are ignored,
+// and a list of ordinary words is protected so normal sentences are left alone.
+const COMMON_WORDS = new Set((
+  "about above after again against almost alone along already also although always another anyone anything around asked " +
+  "because become before began begin behind being below better between beyond bigger black bothering brought came cannot " +
+  "caught certain change changed child children chronic close could daily doctor during early either else enough even ever " +
+  "every everything evening feels feeling feelings felt first found friend front gotten great happen happened happening " +
+  "having hello helps herself himself hours however initially inside instead itself keeps known large later lately least " +
+  "leave leaves light likely little lives longer looked looks lower makes making maybe means might month months morning " +
+  "mother father brother sister mostly mother need needs never night noticed nothing notice often once other others " +
+  "outside overall patient people person place please pretty problem problems quite rather really recent recently right " +
+  "seems seemed seen several shall should since slowly small smaller someone something sometimes somewhat soon started " +
+  "starts staying still stuff suddenly super sure taken takes taking tells thank thanks their theirs there these thing " +
+  "things think third those though three through today together tomorrow tonight toward trying twice under until upon " +
+  "using usual usually wasnt weeks weird where whether which while whole whose willing within without women would " +
+  "write wrong years yesterday young yours worse worst worry worried strange strong stress stressed"
+).split(/\s+/));
+
+const WORD_RE = /^[a-z]+$/;
+const stripPlural = (w: string) => (w.endsWith("es") ? [w.slice(0, -2), w.slice(0, -1)] : w.endsWith("s") ? [w.slice(0, -1)] : []);
+
+/** Optimal-string-alignment distance, capped: returns max + 1 when the words are further apart than max. */
+export function editDistance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  const prev2: number[] = new Array(b.length + 1).fill(0);
+  let prev: number[] = Array.from({ length: b.length + 1 }, (_, j) => j);
+  let cur: number[] = new Array(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) {
+    cur[0] = i;
+    let rowMin = cur[0];
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return max + 1;
+    for (let j = 0; j <= b.length; j++) prev2[j] = prev[j];
+    [prev, cur] = [cur, prev];
+  }
+  return prev[b.length];
+}
+
+const VOCAB = new Set<string>();
+for (const { phrase } of PHRASES) for (const w of phrase.split(" ")) if (w.length >= 4) VOCAB.add(w);
+const FIX_CANDIDATES = [...VOCAB].filter(w => w.length >= 5 && WORD_RE.test(w));
+
+function snapWord(w: string): string | null {
+  if (w.length < 5 || !WORD_RE.test(w) || VOCAB.has(w) || COMMON_WORDS.has(w) || NEGATORS.includes(w)) return null;
+  if (stripPlural(w).some(x => VOCAB.has(x) || COMMON_WORDS.has(x))) return null;
+  const max = w.length >= 7 ? 2 : 1;
+  let best: string | null = null, bestD = max + 1, tie = false;
+  for (const c of FIX_CANDIDATES) {
+    if (c[0] !== w[0]) continue;
+    const d = editDistance(w, c, max);
+    // Two-edit repairs are riskier, so they must also keep the first two letters and the last letter.
+    if (d === 2 && (c[1] !== w[1] || c[c.length - 1] !== w[w.length - 1])) continue;
+    if (d < bestD) { best = c; bestD = d; tie = false; }
+    else if (d === bestD && c !== best) tie = true;
+  }
+  return best && !tie && bestD <= max ? best : null;
+}
+
+/** Returns the text with obvious typos repaired, plus what was changed. Exported for tests. */
+export function fixTypos(text: string): { text: string; corrected: Record<string, string> } {
+  const corrected: Record<string, string> = {};
+  const out = norm(text).split(" ").map(w => {
+    const fix = snapWord(w);
+    if (fix) { corrected[w] = fix; return fix; }
+    return w;
+  });
+  return { text: out.join(" "), corrected };
+}
+
+export interface Extraction { present: string[]; absent: string[]; corrected?: Record<string, string> }
 
 export function extractSymptoms(text: string): Extraction {
-  let t = " " + norm(text) + " ";
-  t = t.trim();
+  const fixed = fixTypos(text);
+  const t = fixed.text;
   const present = new Set<string>();
   const absent = new Set<string>();
   const masked = { v: t };
@@ -207,15 +309,19 @@ export function extractSymptoms(text: string): Extraction {
     const cid = canon(id);
     let sMasked = s;
     for (const h of hits) {
-      // look back up to 4 words for a negator
+      // Look back up to 4 words for a negator. A word like "but" or "just" ends the negation ("no fever, just a cough").
       const before = s.slice(0, h.start).trim().split(" ").slice(-4).join(" ");
-      const negated = NEGATORS.some(n => new RegExp(`(?:^| )${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: |$)`).test(before)) && !/\b(but|however|although)\b/.test(before.split(/\bno|not|without|never|don't|dont\b/).pop() || "");
+      let negated = false;
+      NEGATOR_RE.lastIndex = 0;
+      let lastEnd = -1, nm: RegExpExecArray | null;
+      while ((nm = NEGATOR_RE.exec(before))) { lastEnd = nm.index + nm[0].length; if (nm[0].length === 0) NEGATOR_RE.lastIndex++; }
+      if (lastEnd >= 0) negated = !BREAKER_RE.test(before.slice(lastEnd));
       (negated ? absent : present).add(cid);
       sMasked = sMasked.slice(0, h.start) + "#".repeat(h.end - h.start) + sMasked.slice(h.end); // prevent shorter phrases re-matching
     }
     masked.v = sMasked;
   }
   for (const a of absent) if (present.has(a)) absent.delete(a);
-  return { present: [...present], absent: [...absent] };
+  return { present: [...present], absent: [...absent], corrected: fixed.corrected };
 }
 export const LEXICON_IDS = Object.keys(LEXICON).map(canon);

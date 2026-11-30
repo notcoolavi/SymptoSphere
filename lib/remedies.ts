@@ -7,7 +7,7 @@ const BLOCKED = new RegExp(
   [
     "\\b(mg|mcg|ml|dose|dosage|tablet|tablets|capsule|capsules|pill|pills|syrup|injection|injections)\\b",
     "\\b(antibiotic\\w*|antiviral\\w*|antifungal\\w*|antihistamine\\w*|antacid\\w*|steroid\\w*|corticosteroid\\w*)\\b",
-    "\\b(paracetamol|acetaminophen|ibuprofen|aspirin|naproxen|loratadine|cetirizine|omeprazole|hydrocortisone|epinephrine|epipen|insulin|inhaler|decongestant|calamine|artificial tears|eye drops|ear drops|cream|creams|ointment|drops)\\b",
+    "\\b(paracetamol|acetaminophen|ibuprofen|aspirin|naproxen|loratadine|cetirizine|omeprazole|hydrocortisone|epinephrine|epipen|insulin|inhaler|decongestants?|pain ?relievers?|painkillers?|analgesics?|lozenges?|supplements?|triptans?|calamine|artificial tears|eye drops|ear drops|cream|creams|ointment|drops)\\b",
     "\\b(vaccine\\w*|medication\\w*|medicine\\w*|medicat\\w*|prescri\\w*|therapy|therapies|treatment course|course)\\b",
     "\\b(dermatologist|doctor|physician|specialist|consult\\w*|hospital|emergency|er visit)\\b",
     "\\b(oral rehydration salts|ors)\\b",

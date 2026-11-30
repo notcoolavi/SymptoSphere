@@ -1,5 +1,6 @@
 import { sanitizeRemedies } from "./remedies";
 import learnedJson from "../data/learned.json";
+import calibrationJson from "../data/calibration.json";
 export const SYMPTOM_MAP: Record<string, string[]> = {
   fever: ["high_fever","low_grade_fever","chills","sweating","fatigue","body_ache","headache","loss_of_appetite","nausea","night_sweats"],
   headache: ["severe_headache","throbbing_headache","nausea","vomiting","sensitivity_to_light","sensitivity_to_sound","neck_stiffness","visual_disturbances","dizziness","fatigue","aura"],
@@ -49,7 +50,7 @@ export const DISEASE_DB: Record<string, Disease> = {
   "Allergic Reaction": {
     symptoms: ["rash","itching","swelling","redness","hives","blisters","dry_skin","wheezing","shortness_of_breath","fatigue"],
     description: "An immune system response to a foreign substance such as food, pollen, pet dander, or medication.",
-    remedies: ["Antihistamines","Remove allergen","Cold compress","Hydrocortisone cream","Epinephrine if severe (EpiPen)","Seek emergency care for anaphylaxis"],
+    remedies: ["Antihistamines","Remove allergen","Cold compress","Hydrocortisone cream","Epinephrine if severe (EpiPen)","Seek emergency care for anaphylaxis","Move away from the trigger","Rinse the skin with cool water"],
     color: "red",
   },
   "Ringworm (Tinea)": {
@@ -560,6 +561,10 @@ export const SYMPTOM_ALIASES: Record<string, string> = {
   tightness_in_chest: "chest_tightness",
   tinnitus: "ringing_in_ears",
   fever: "high_fever",
+  shivering: "chills",
+  reduced_smell: "loss_of_smell",
+  disorientation: "confusion",
+  concentration_problems: "brain_fog",
 };
 export const canon = (s: string) => SYMPTOM_ALIASES[s] ?? s;
 for (const d of Object.values(DISEASE_DB)) {
@@ -597,6 +602,8 @@ export interface PredictionResult {
   confidence: ConfidenceLevel;
   matchedSymptoms: string[];
   missingKeySymptoms: string[];
+  /** How strongly each matched symptom supported this condition versus a typical condition (log-odds). */
+  contributions: { symptom: string; weight: number }[];
 }
 
 export interface EmergencyAlert {
@@ -626,6 +633,8 @@ const RED_FLAGS: { all: string[]; any?: string[]; alert: EmergencyAlert }[] = [
   { all: ["hopelessness"], any: ["depression","social_withdrawal"],
     alert: { title: "You are not alone", message: "If you are having thoughts of harming yourself, contact a crisis line right away (India: Tele-MANAS 14416, or 112) or talk to someone you trust." } },
 ];
+
+export const RED_FLAG_COUNT = RED_FLAGS.length;
 
 export function detectEmergencies(selected: string[]): EmergencyAlert[] {
   const set = new Set(selected.map(canon));
@@ -672,13 +681,17 @@ function symptomProb(disease: string, sym: string): number {
 }
 
 // Precompute log-likelihood tables
-const LOG_P: Record<string, Record<string, number>> = {};
+const LOG_P: Record<string, Record<string, number>> = {};   // log-odds: log(p / (1 - p))
+const LOG_PRES: Record<string, Record<string, number>> = {}; // log(p)      symptom present
+const LOG_ABS: Record<string, Record<string, number>> = {};  // log(1 - p)  symptom absent
 const LOG_NOT_P: Record<string, number> = {}; // sum over all symptoms of log(1-p), baseline
 for (const name of NAMES) {
-  LOG_P[name] = {};
+  LOG_P[name] = {}; LOG_PRES[name] = {}; LOG_ABS[name] = {};
   let base = 0;
   for (const s of ALL_SYMPTOMS) {
     const p = symptomProb(name, s);
+    LOG_PRES[name][s] = Math.log(p);
+    LOG_ABS[name][s] = Math.log(1 - p);
     LOG_P[name][s] = Math.log(p) - Math.log(1 - p);
     base += Math.log(1 - p);
   }
@@ -694,27 +707,74 @@ function logPrior(name: string): number {
   return 0;
 }
 
-export function predictDiseases(selectedSymptoms: string[], profile?: Profile): PredictionResult[] {
+/**
+ * Temperature used to soften naive-Bayes posteriors. Naive Bayes assumes symptoms are
+ * independent, which makes it overconfident. scripts/evaluate.ts fits this value on
+ * simulated patients by minimising log-loss, and writes it to data/calibration.json.
+ */
+const rawT = (calibrationJson as { temperature?: unknown }).temperature;
+export const TEMPERATURE: number = typeof rawT === "number" && rawT >= 1 && rawT <= 6 ? rawT : 1;
+/** How much a "no" answer counts against a condition (0 = ignored, 1 = full strength). Also fitted by scripts/evaluate.ts. */
+const rawW = (calibrationJson as { denialWeight?: unknown }).denialWeight;
+export const DENIAL_WEIGHT: number = typeof rawW === "number" && rawW >= 0 && rawW <= 1 ? rawW : 0.5;
+
+// Mean log-odds of each symptom across all conditions: the "typical condition" baseline used for explanations.
+const MEAN_LOGODDS: Record<string, number> = {};
+for (const s of ALL_SYMPTOMS) MEAN_LOGODDS[s] = NAMES.reduce((a, n) => a + LOG_P[n][s], 0) / N;
+
+export interface Posterior { name: string; post: number }
+
+export interface PosteriorOptions {
+  /** Softening temperature. Defaults to the fitted TEMPERATURE. */
+  T?: number;
+  /** Symptoms the person said they do NOT have. Used as evidence against conditions that usually include them. */
+  denied?: string[];
+  /** Strength of the "no" evidence, 0 to 1. Defaults to the fitted DENIAL_WEIGHT. */
+  denialWeight?: number;
+  /**
+   * Old behaviour: every symptom that was not mentioned counts as absent. Kept only so scripts/evaluate.ts can
+   * compare against it. The default treats unmentioned symptoms as unknown, because people mention only a few.
+   */
+  closedWorld?: boolean;
+}
+
+/** Posterior probability of every condition given the symptoms (sums to 1). Exported for evaluation. */
+export function posterior(selectedSymptoms: string[], profile?: Profile, opts: PosteriorOptions = {}): Posterior[] {
+  const T = opts.T ?? TEMPERATURE;
+  const present = [...new Set(selectedSymptoms.map(canon))].filter(s => ALL_SYMPTOMS.has(s));
+  const presentSet = new Set(present);
+  const denied = [...new Set((opts.denied ?? []).map(canon))].filter(s => ALL_SYMPTOMS.has(s) && !presentSet.has(s));
+  const lls = NAMES.map(name => {
+    let ll = logPrior(name) + profileLogPrior(name, profile);
+    if (opts.closedWorld) {
+      ll += LOG_NOT_P[name];
+      for (const s of present) ll += LOG_P[name][s];
+    } else {
+      for (const s of present) ll += LOG_PRES[name][s];
+      for (const s of denied) ll += (opts.denialWeight ?? DENIAL_WEIGHT) * LOG_ABS[name][s];
+    }
+    return ll / T;
+  });
+  const maxLL = Math.max(...lls);
+  const exps = lls.map(l => Math.exp(l - maxLL));
+  const Z = exps.reduce((a, b) => a + b, 0);
+  return NAMES.map((name, i) => ({ name, post: exps[i] / Z }));
+}
+
+export interface Contribution { symptom: string; weight: number }
+
+export function predictDiseases(selectedSymptoms: string[], profile?: Profile, denied: string[] = []): PredictionResult[] {
   const selected = [...new Set(selectedSymptoms.map(canon))];
   if (!selected.length) return [];
 
   const known = selected.filter(s => ALL_SYMPTOMS.has(s));
-  const rows = NAMES.map(name => {
-    const d = DISEASE_DB[name];
-    // Naive Bayes in log-odds form: baseline + prior + sum of per-symptom log-odds
-    let ll = LOG_NOT_P[name] + logPrior(name) + profileLogPrior(name, profile);
-    for (const s of known) ll += LOG_P[name][s];
-    const matchedSymptoms = selected.filter(s => d.symptoms.includes(s));
-    return { name, d, ll, matchedSymptoms };
-  });
+  const post = posterior(selected, profile, { denied });
 
-  // softmax -> posterior probabilities across all diseases
-  const maxLL = Math.max(...rows.map(r => r.ll));
-  const exps = rows.map(r => Math.exp(r.ll - maxLL));
-  const Z = exps.reduce((a, b) => a + b, 0);
-
-  const ranked = rows
-    .map((r, i) => ({ ...r, post: exps[i] / Z }))
+  const ranked = post
+    .map(({ name, post: p }) => {
+      const d = DISEASE_DB[name];
+      return { name, d, post: p, matchedSymptoms: selected.filter(s => d.symptoms.includes(s)) };
+    })
     .filter(r => r.matchedSymptoms.length >= 1 && r.post > 0)
     .sort((a, b) => b.post - a.post);
 
@@ -728,7 +788,10 @@ export function predictDiseases(selectedSymptoms: string[], profile?: Profile): 
     if (i === 0 && known.length >= 4 && r.post >= 0.5 && margin >= 0.2 && evidence >= 6) confidence = "high";
     else if (r.post >= 0.25 && known.length >= 3) confidence = "moderate";
     const missingKeySymptoms = r.d.symptoms.slice(0, 4).filter(s => !selected.includes(s));
-    return { name: r.name, score, data: r.d, matches: r.matchedSymptoms.length, confidence, matchedSymptoms: r.matchedSymptoms, missingKeySymptoms };
+    const contributions: Contribution[] = r.matchedSymptoms
+      .map(s => ({ symptom: s, weight: +(LOG_P[r.name][s] - MEAN_LOGODDS[s]).toFixed(3) }))
+      .sort((a, b) => b.weight - a.weight);
+    return { name: r.name, score, data: r.d, matches: r.matchedSymptoms.length, confidence, matchedSymptoms: r.matchedSymptoms, missingKeySymptoms, contributions };
   });
 }
 

@@ -18,10 +18,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const outPath = path.join(root, "data", "learned.json");
+const outPath = process.env.LEARNED_OUT || path.join(root, "data", "learned.json");
 const srcCfg = path.join(root, "data", "sources.json");
 
-const norm = (s) => String(s).trim().toLowerCase().replace(/[\s\-]+/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
+// Spellings that the app treats as the same symptom (keep in sync with SYMPTOM_ALIASES in lib/diseaseData.ts).
+const ALIASES = { anaemia: "anemia", skin_rash: "rash", tightness_in_chest: "chest_tightness", tinnitus: "ringing_in_ears", fever: "high_fever",
+  shivering: "chills", reduced_smell: "loss_of_smell", disorientation: "confusion", concentration_problems: "brain_fog" };
+// Optional dataset-name -> app-name map, e.g. {"Common Cold": "Common Cold", "Heart attack": "Heart Attack (MI)"}
+const mapPath = path.join(root, "data", "disease-map.json");
+const DISEASE_MAP = fs.existsSync(mapPath) ? JSON.parse(fs.readFileSync(mapPath, "utf8")) : {};
+const norm0 = (s) => String(s).trim().toLowerCase().replace(/[\s\-]+/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
+const norm = (s) => { const n = norm0(s); return ALIASES[n] ?? n; };
 
 function parseCSV(text) {
   const rows = []; let row = [], cell = "", q = false;
@@ -44,7 +51,7 @@ function toCases(rows) {
   const body = rows.slice(1);
   const binary = body.slice(0, 50).every((r) => r.every((v, i) => i === labelIdx || v === "" || v === "0" || v === "1"));
   return body.map((r) => {
-    const disease = r[labelIdx].trim();
+    const raw = r[labelIdx].trim(); const disease = DISEASE_MAP[raw] ?? raw;
     const symptoms = binary
       ? header.filter((h, i) => i !== labelIdx && r[i] === "1").map(norm)
       : r.filter((v, i) => i !== labelIdx && v.trim() !== "").map(norm);
