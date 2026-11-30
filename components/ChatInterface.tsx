@@ -12,6 +12,8 @@ import DiseaseResults from "./DiseaseResults";
 import PhotoScan from "./PhotoScan";
 import EmergencyLine from "./EmergencyLine";
 import { ScanResult } from "@/lib/photo";
+import ThemeToggle from "@/components/site/ThemeToggle";
+import { chat } from "@/content/site";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -25,11 +27,7 @@ export interface ChatMessage {
   scanning?: boolean;
 }
 
-const STARTERS = [
-  "I have a fever and a sore throat, but no cough",
-  "A headache since this morning and I feel sick",
-  "An itchy red rash on my arm",
-];
+const STARTERS = chat.starters;
 const AGES: [AgeGroup | "", string][] = [["", "Any"], ["child", "Under 13"], ["teen", "13 to 19"], ["adult", "20 to 64"], ["senior", "65+"]];
 const SEXES: [Sex | "", string][] = [["", "Any"], ["female", "Female"], ["male", "Male"]];
 
@@ -188,10 +186,11 @@ export default function ChatInterface() {
           <span className="hide-xs">New check</span>
         </button>
         <Link href="/" className="icon-btn hide-xs">Exit</Link>
+        <ThemeToggle />
       </header>
 
       <div className="app-note" role="note">
-        <span>For education only. Not medical advice. In an emergency call 112.</span>
+        <span>{chat.note}</span>
         <Link href="/disclaimer" target="_blank">Disclaimer</Link>
       </div>
 
@@ -240,8 +239,8 @@ export default function ChatInterface() {
               {empty && (
                 <div className="empty">
                   <Image className="mascot" src="/chat-decor.webp" alt="" width={180} height={180} />
-                  <h1>How are you feeling today?</h1>
-                  <p>Describe it in your own words, or add a photo of what you can see.</p>
+                  <h1>{chat.emptyTitle}</h1>
+                  <p>{chat.emptyText}</p>
                   <div className="starters">
                     {STARTERS.map((s) => <button key={s} type="button" onClick={() => send(s)}>{s}</button>)}
                   </div>

@@ -17,8 +17,8 @@ function Reliability() {
     <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label="Reliability diagram: predicted confidence against how often the top match was correct">
       <rect x={P} y={8} width={S - P - 8} height={S - P - 8} fill="none" stroke="currentColor" strokeOpacity=".25" />
       <line x1={sx(0)} y1={sy(0)} x2={sx(1)} y2={sy(1)} stroke="currentColor" strokeOpacity=".4" strokeDasharray="4 4" />
-      <polyline fill="none" stroke="#6ee7c8" strokeWidth="2" points={bins.map((b) => `${sx(b.confidence)},${sy(b.accuracy)}`).join(" ")} />
-      {bins.map((b) => <circle key={b.lo} cx={sx(b.confidence)} cy={sy(b.accuracy)} r="3.2" fill="#6ee7c8" />)}
+      <polyline fill="none" stroke="var(--pop)" strokeWidth="2" points={bins.map((b) => `${sx(b.confidence)},${sy(b.accuracy)}`).join(" ")} />
+      {bins.map((b) => <circle key={b.lo} cx={sx(b.confidence)} cy={sy(b.accuracy)} r="3.2" fill="var(--pop)" />)}
       <text x={S / 2} y={S - 6} textAnchor="middle" fontSize="9" fill="currentColor">Stated probability of top match</text>
       <text x="9" y={S / 2} fontSize="9" fill="currentColor" transform={`rotate(-90 9 ${S / 2})`} textAnchor="middle">Actually correct</text>
     </svg>

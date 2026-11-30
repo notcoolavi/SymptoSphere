@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
+import ThemeToggle from "./ThemeToggle";
+import { site, nav } from "@/content/site";
 
 export default function Navbar() {
   return (
@@ -7,18 +9,15 @@ export default function Navbar() {
       <nav className="nav-inner" aria-label="Main">
         <Link href="/" className="brand">
           <Image src="/logo.webp" alt="" width={34} height={34} priority />
-          <span>SymptoSphere</span>
+          <span>{site.name}</span>
         </Link>
         <div className="nav-links">
-          <Link href="/#how">Steps</Link>
-          <Link href="/#inside">What&rsquo;s inside</Link>
-          <Link href="/model">How it works</Link>
-          <Link href="/terms">Terms</Link>
-          <Link href="/disclaimer">Disclaimer</Link>
+          {nav.links.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}
         </div>
         <div className="nav-actions">
-          <a href="tel:112" className="sos" aria-label="Call emergency number 112">Emergency 112</a>
-          <Link href="/start" className="btn btn-primary btn-sm">Start a check</Link>
+          <a href={`tel:${site.emergencyNumber}`} className="sos" aria-label={`Call emergency number ${site.emergencyNumber}`}>{site.emergencyLabel}</a>
+          <ThemeToggle />
+          <Link href="/start" className="btn btn-primary btn-sm">{nav.cta}</Link>
         </div>
       </nav>
     </header>
