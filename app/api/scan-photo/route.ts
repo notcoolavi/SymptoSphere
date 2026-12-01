@@ -8,7 +8,7 @@ export const maxDuration = 30;
 
 /** Calls Google Gemini (free tier works). Returns the model's text reply, or null on failure. */
 async function scanWithGemini(key: string, image: string, signal: AbortSignal): Promise<string | null> {
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
@@ -24,11 +24,10 @@ async function scanWithGemini(key: string, image: string, signal: AbortSignal): 
           ],
         }],
         generationConfig: {
-          maxOutputTokens: 400,
+          // Generous budget: newer Gemini models may spend tokens "thinking" before they write the JSON.
+          maxOutputTokens: 1500,
           temperature: 0,
           responseMimeType: "application/json",
-          // Turn off "thinking" so the small token budget is not used up before the JSON is written.
-          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
     },
