@@ -6,39 +6,50 @@ import { clientIp, fail, readJson, sameOrigin } from "@/lib/http";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
+/** Models tried in order. If one is overloaded (503), rate limited (429) or unavailable (404), the next is used. */
+function geminiModels(): string[] {
+  const first = process.env.GEMINI_MODEL?.trim();
+  const defaults = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
+  return Array.from(new Set([...(first ? [first] : []), ...defaults]));
+}
+
 /** Calls Google Gemini (free tier works). Returns the model's text reply, or null on failure. */
 async function scanWithGemini(key: string, image: string, signal: AbortSignal): Promise<string | null> {
-  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: "POST",
-      signal,
-      headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{
-          role: "user",
-          parts: [
-            { inline_data: { mime_type: "image/jpeg", data: image } },
-            { text: buildScanPrompt() },
-          ],
-        }],
-        generationConfig: {
-          // Generous budget: newer Gemini models may spend tokens "thinking" before they write the JSON.
-          maxOutputTokens: 1500,
-          temperature: 0,
-          responseMimeType: "application/json",
-        },
-      }),
+  const body = JSON.stringify({
+    contents: [{
+      role: "user",
+      parts: [
+        { inline_data: { mime_type: "image/jpeg", data: image } },
+        { text: buildScanPrompt() },
+      ],
+    }],
+    generationConfig: {
+      // Generous budget: newer Gemini models may spend tokens "thinking" before they write the JSON.
+      maxOutputTokens: 1500,
+      temperature: 0,
+      responseMimeType: "application/json",
     },
-  );
-  if (!res.ok) {
-    console.error("Gemini scan failed:", res.status, (await res.text()).slice(0, 300));
-    return null;
+  });
+
+  for (const model of geminiModels()) {
+    // Up to two tries per model, only retrying when Google says it is busy.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (signal.aborted) return null;
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        { method: "POST", signal, headers: { "content-type": "application/json", "x-goog-api-key": key }, body },
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const parts = data?.candidates?.[0]?.content?.parts ?? [];
+        return parts.map((p: { text?: string }) => p.text ?? "").join("\n");
+      }
+      console.error(`Gemini scan failed (${model}):`, res.status, (await res.text()).slice(0, 300));
+      if (res.status === 503 && attempt === 0) { await new Promise(r => setTimeout(r, 1200)); continue; }
+      break; // 404, 429, 403 etc: move on to the next model
+    }
   }
-  const data = await res.json();
-  const parts = data?.candidates?.[0]?.content?.parts ?? [];
-  return parts.map((p: { text?: string }) => p.text ?? "").join("\n");
+  return null;
 }
 
 /** Original Anthropic path, kept as a fallback when only ANTHROPIC_API_KEY is set. */
