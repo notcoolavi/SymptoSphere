@@ -6,14 +6,26 @@ import { clientIp, fail, readJson, sameOrigin } from "@/lib/http";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-/** Models tried in order. If one is overloaded (503), rate limited (429) or unavailable (404), the next is used. */
+/**
+ * Models tried in order. Set GEMINI_MODELS (comma-separated) to override the whole list,
+ * or GEMINI_MODEL to put one model first. Model names must match AI Studio exactly.
+ */
 function geminiModels(): string[] {
+  const fromList = (process.env.GEMINI_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean);
   const first = process.env.GEMINI_MODEL?.trim();
   const defaults = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
-  return Array.from(new Set([...(first ? [first] : []), ...defaults]));
+  return Array.from(new Set([...(first ? [first] : []), ...(fromList.length ? fromList : defaults)]));
 }
 
-/** Calls Google Gemini (free tier works). Returns the model's text reply, or null on failure. */
+const PER_ATTEMPT_MS = 9_000; // a slow or hung model must not eat the whole budget
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Calls Google Gemini (free tier works). On any failure (busy, rate limited, missing model,
+ * timeout, network error) it moves straight to the next model. If every model fails with a
+ * temporary error, it makes one more pass over the list after a short jittered pause.
+ * Returns the model's text reply, or null if nothing worked.
+ */
 async function scanWithGemini(key: string, image: string, signal: AbortSignal): Promise<string | null> {
   const body = JSON.stringify({
     contents: [{
@@ -25,29 +37,59 @@ async function scanWithGemini(key: string, image: string, signal: AbortSignal): 
     }],
     generationConfig: {
       // Generous budget: newer Gemini models may spend tokens "thinking" before they write the JSON.
-      maxOutputTokens: 1500,
+      maxOutputTokens: 2048,
       temperature: 0,
       responseMimeType: "application/json",
     },
   });
 
-  for (const model of geminiModels()) {
-    // Up to two tries per model, only retrying when Google says it is busy.
-    for (let attempt = 0; attempt < 2; attempt++) {
+  const models = geminiModels();
+  for (let pass = 0; pass < 2; pass++) {
+    let sawTemporary = false;
+
+    for (const model of models) {
       if (signal.aborted) return null;
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-        { method: "POST", signal, headers: { "content-type": "application/json", "x-goog-api-key": key }, body },
-      );
-      if (res.ok) {
-        const data = await res.json();
-        const parts = data?.candidates?.[0]?.content?.parts ?? [];
-        return parts.map((p: { text?: string }) => p.text ?? "").join("\n");
+
+      // Per-attempt timeout that also follows the overall request signal.
+      const attemptCtrl = new AbortController();
+      const onAbort = () => attemptCtrl.abort();
+      signal.addEventListener("abort", onAbort);
+      const attemptTimer = setTimeout(() => attemptCtrl.abort(), PER_ATTEMPT_MS);
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          { method: "POST", signal: attemptCtrl.signal, headers: { "content-type": "application/json", "x-goog-api-key": key }, body },
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const cand = data?.candidates?.[0];
+          const parts = cand?.content?.parts ?? [];
+          const text = parts.map((p: { text?: string }) => p.text ?? "").join("\n").trim();
+          if (text) {
+            console.log(`Gemini scan ok (${model})`);
+            return text;
+          }
+          console.error(`Gemini scan empty reply (${model}), finishReason:`, cand?.finishReason);
+          sawTemporary = true;
+          continue; // empty or blocked reply: try the next model
+        }
+        console.error(`Gemini scan failed (${model}):`, res.status, (await res.text()).slice(0, 300));
+        if (res.status === 429 || res.status >= 500) sawTemporary = true;
+        // Whatever the status (503, 429, 404, 403...), go to the next model right away.
+      } catch (err) {
+        if (signal.aborted) return null; // overall deadline reached
+        console.error(`Gemini scan error (${model}):`, err instanceof Error ? err.message : err);
+        sawTemporary = true; // per-attempt timeout or network error: try the next model
+      } finally {
+        clearTimeout(attemptTimer);
+        signal.removeEventListener("abort", onAbort);
       }
-      console.error(`Gemini scan failed (${model}):`, res.status, (await res.text()).slice(0, 300));
-      if (res.status === 503 && attempt === 0) { await new Promise(r => setTimeout(r, 1200)); continue; }
-      break; // 404, 429, 403 etc: move on to the next model
     }
+
+    // Everything failed. Only worth another pass if the errors look temporary.
+    if (!sawTemporary || pass === 1) break;
+    await sleep(700 + Math.floor(Math.random() * 600));
   }
   return null;
 }
