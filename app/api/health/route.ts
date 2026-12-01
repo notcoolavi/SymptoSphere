@@ -11,7 +11,7 @@ export function GET() {
     status: "ok",
     model: { conditions: MODEL_INFO.diseases, symptoms: MODEL_INFO.symptoms, learnedData: MODEL_INFO.learned, temperature: TEMPERATURE },
     services: {
-      photoScan: Boolean(process.env.ANTHROPIC_API_KEY),
+      photoScan: Boolean(process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY),
       nearbyCare: process.env.GOOGLE_PLACES_KEY ? "google+osm" : "osm",
       rateLimit: rateLimitBackend(),
     },
